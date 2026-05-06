@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CrowdSense - Live Crowd Detection & Management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: zones
+    description: Zone management
+  - name: crowd
+    description: Crowd data operations
+  - name: reports
+    description: Community reports
+  - name: cameras
+    description: CCTV camera management
+  - name: alerts
+    description: Smart alerts
+  - name: locations
+    description: Location management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,490 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /locations:
+    get:
+      operationId: listLocations
+      tags: [locations]
+      summary: List all locations
+      responses:
+        "200":
+          description: Locations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Location"
+    post:
+      operationId: createLocation
+      tags: [locations]
+      summary: Create a new location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLocationBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Location"
+
+  /locations/{id}:
+    get:
+      operationId: getLocation
+      tags: [locations]
+      summary: Get a location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Location
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Location"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteLocation
+      tags: [locations]
+      summary: Delete a location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+
+  /zones:
+    get:
+      operationId: listZones
+      tags: [zones]
+      summary: List all zones
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Zones list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Zone"
+    post:
+      operationId: createZone
+      tags: [zones]
+      summary: Create a zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateZoneBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+
+  /zones/{id}:
+    patch:
+      operationId: updateZone
+      tags: [zones]
+      summary: Update a zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateZoneBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+    delete:
+      operationId: deleteZone
+      tags: [zones]
+      summary: Delete a zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+
+  /crowd/snapshot:
+    get:
+      operationId: getCrowdSnapshot
+      tags: [crowd]
+      summary: Get live crowd snapshot for all zones
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Crowd snapshot
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrowdSnapshot"
+
+  /crowd/zone/{zoneId}:
+    patch:
+      operationId: updateCrowdData
+      tags: [crowd]
+      summary: Update crowd data for a zone
+      parameters:
+        - name: zoneId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCrowdBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrowdSnapshot"
+
+  /crowd/simulate:
+    post:
+      operationId: simulateCrowdSurge
+      tags: [crowd]
+      summary: Simulate a crowd surge event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateSurgeBody"
+      responses:
+        "200":
+          description: Simulation triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+
+  /crowd/stats:
+    get:
+      operationId: getCrowdStats
+      tags: [crowd]
+      summary: Get crowd statistics summary
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Crowd stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrowdStats"
+
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List community reports
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: zoneId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reports list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+    post:
+      operationId: createReport
+      tags: [reports]
+      summary: Submit a community report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}:
+    delete:
+      operationId: deleteReport
+      tags: [reports]
+      summary: Delete a report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+
+  /reports/summary:
+    get:
+      operationId: getReportSummary
+      tags: [reports]
+      summary: Get report summary counts by type and zone
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportSummary"
+
+  /cameras:
+    get:
+      operationId: listCameras
+      tags: [cameras]
+      summary: List all cameras
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cameras list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Camera"
+    post:
+      operationId: createCamera
+      tags: [cameras]
+      summary: Add a camera
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCameraBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Camera"
+
+  /cameras/{id}:
+    patch:
+      operationId: updateCamera
+      tags: [cameras]
+      summary: Update camera details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCameraBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Camera"
+    delete:
+      operationId: deleteCamera
+      tags: [cameras]
+      summary: Delete a camera
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List smart alerts
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: active
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Alerts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+
+  /alerts/{id}/dismiss:
+    patch:
+      operationId: dismissAlert
+      tags: [alerts]
+      summary: Dismiss an alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dismissed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +532,442 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    LoginBody:
+      type: object
+      properties:
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [admin, field, public]
+        name:
+          type: string
+      required:
+        - phone
+        - role
+        - name
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        phone:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, field, public]
+        createdAt:
+          type: string
+      required:
+        - id
+        - phone
+        - name
+        - role
+        - createdAt
+
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [school, market, event, custom]
+        address:
+          type: string
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - type
+        - address
+        - createdAt
+
+    CreateLocationBody:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [school, market, event, custom]
+        address:
+          type: string
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+      required:
+        - name
+        - type
+        - address
+
+    Zone:
+      type: object
+      properties:
+        id:
+          type: integer
+        locationId:
+          type: integer
+        name:
+          type: string
+        capacity:
+          type: integer
+        currentCount:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        flowDirection:
+          type: ["string", "null"]
+        confidence:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - locationId
+        - name
+        - capacity
+        - currentCount
+        - riskLevel
+        - confidence
+        - createdAt
+
+    CreateZoneBody:
+      type: object
+      properties:
+        locationId:
+          type: integer
+        name:
+          type: string
+        capacity:
+          type: integer
+      required:
+        - locationId
+        - name
+        - capacity
+
+    UpdateZoneBody:
+      type: object
+      properties:
+        name:
+          type: string
+        capacity:
+          type: integer
+        currentCount:
+          type: integer
+        flowDirection:
+          type: ["string", "null"]
+
+    CrowdSnapshot:
+      type: object
+      properties:
+        zoneId:
+          type: integer
+        zoneName:
+          type: string
+        locationId:
+          type: integer
+        locationName:
+          type: string
+        currentCount:
+          type: integer
+        capacity:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        flowDirection:
+          type: ["string", "null"]
+        confidence:
+          type: integer
+        timeToCritical:
+          type: ["integer", "null"]
+        trend:
+          type: string
+          enum: [increasing, decreasing, stable]
+        suggestedAction:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required:
+        - zoneId
+        - zoneName
+        - locationId
+        - locationName
+        - currentCount
+        - capacity
+        - riskLevel
+        - confidence
+        - trend
+        - updatedAt
+
+    UpdateCrowdBody:
+      type: object
+      properties:
+        currentCount:
+          type: integer
+        flowDirection:
+          type: ["string", "null"]
+        confidence:
+          type: integer
+
+    SimulateSurgeBody:
+      type: object
+      properties:
+        locationId:
+          type: integer
+        zoneId:
+          type: ["integer", "null"]
+        surgeAmount:
+          type: integer
+      required:
+        - locationId
+        - surgeAmount
+
+    SimulationResult:
+      type: object
+      properties:
+        affected:
+          type: integer
+        message:
+          type: string
+        snapshots:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrowdSnapshot"
+      required:
+        - affected
+        - message
+        - snapshots
+
+    CrowdStats:
+      type: object
+      properties:
+        totalPeople:
+          type: integer
+        averageDensity:
+          type: integer
+        highRiskZones:
+          type: integer
+        criticalZones:
+          type: integer
+        totalZones:
+          type: integer
+        peakZone:
+          type: ["string", "null"]
+        overallConfidence:
+          type: integer
+        activeAlerts:
+          type: integer
+      required:
+        - totalPeople
+        - averageDensity
+        - highRiskZones
+        - criticalZones
+        - totalZones
+        - overallConfidence
+        - activeAlerts
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: integer
+        zoneId:
+          type: ["integer", "null"]
+        locationId:
+          type: integer
+        reporterName:
+          type: ["string", "null"]
+        reporterPhone:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [panic, crowd_increase, emergency, safe, other]
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - locationId
+        - type
+        - createdAt
+
+    CreateReportBody:
+      type: object
+      properties:
+        zoneId:
+          type: ["integer", "null"]
+        locationId:
+          type: integer
+        reporterName:
+          type: ["string", "null"]
+        reporterPhone:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [panic, crowd_increase, emergency, safe, other]
+        description:
+          type: ["string", "null"]
+      required:
+        - locationId
+        - type
+
+    ReportSummary:
+      type: object
+      properties:
+        zoneId:
+          type: ["integer", "null"]
+        zoneName:
+          type: ["string", "null"]
+        type:
+          type: string
+        count:
+          type: integer
+      required:
+        - type
+        - count
+
+    Camera:
+      type: object
+      properties:
+        id:
+          type: integer
+        locationId:
+          type: integer
+        zoneId:
+          type: ["integer", "null"]
+        cameraNumber:
+          type: string
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        ipAddress:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+        type:
+          type: string
+          enum: [cctv, live_camera]
+        streamUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - locationId
+        - cameraNumber
+        - name
+        - status
+        - type
+        - createdAt
+
+    CreateCameraBody:
+      type: object
+      properties:
+        locationId:
+          type: integer
+        zoneId:
+          type: ["integer", "null"]
+        cameraNumber:
+          type: string
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        ipAddress:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+        type:
+          type: string
+          enum: [cctv, live_camera]
+        streamUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - locationId
+        - cameraNumber
+        - name
+        - status
+        - type
+
+    UpdateCameraBody:
+      type: object
+      properties:
+        name:
+          type: string
+        brand:
+          type: ["string", "null"]
+        ipAddress:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+        streamUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        zoneId:
+          type: ["integer", "null"]
+
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+        locationId:
+          type: integer
+        zoneId:
+          type: ["integer", "null"]
+        zoneName:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [high_density, surge_detected, entry_pressure, time_critical, recovery]
+        message:
+          type: string
+        action:
+          type: ["string", "null"]
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        dismissed:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - locationId
+        - type
+        - message
+        - severity
+        - dismissed
+        - createdAt

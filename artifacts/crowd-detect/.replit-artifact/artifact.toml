@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "CrowdSense - Live Crowd Detection"
+version = "1.0.0"
+id = "artifacts/crowd-detect"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20590
+
+[services.development]
+run = "pnpm --filter @workspace/crowd-detect run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/crowd-detect", "run", "build" ]
+publicDir = "artifacts/crowd-detect/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20590"
+BASE_PATH = "/"
